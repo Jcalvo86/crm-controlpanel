@@ -696,7 +696,7 @@ export default function LocationFormEditor({
                         </div>
 
                         {/* Campo de texto / Preview si es personalizado */}
-                        {formData.mapIcon && !['/Imagenes_suenotravel/destination.svg', '/Imagenes_suenotravel/discover.svg', '/Imagenes_suenotravel/world.svg', '/Imagenes_suenotravel/booking.svg'].includes(formData.mapIcon) && (
+                        {formData.mapIcon && !['/Imagenes/destination.svg', '/Imagenes/discover.svg', '/Imagenes/world.svg', '/Imagenes/booking.svg'].includes(formData.mapIcon) && (
                           <div className="flex items-center gap-2 text-xs text-[var(--on-surface-variant)] pt-2 border-t border-[var(--outline-variant)]">
                             <span className="font-semibold">Icono Personalizado Activo:</span>
                             <img src={formData.mapIcon} alt="Custom Pin" className="w-6 h-6 object-contain" />

@@ -115,7 +115,7 @@ window.Glosaurio.SEED_ARTICLES = [
     excerpt: 'Acompáñame a descubrir por qué la tierra de los faraones sigue siendo uno de los rincones más fascinantes y transformadores del planeta.',
     author: 'Jessica Lagos',
     authorRole: 'Operadora para Sueño Travel Chile • Especialista en Egipto',
-    authorAvatar: 'Imagenes/JessicaLagos.jfif',
+    authorAvatar: 'Imagenes/JessicaLagos.webp',
     headerImage: 'Imagenes/Egipto3.webp',
     content: `<p>
         Egipto no es simplemente un destino de viaje; es un encuentro directo con los cimientos de la historia humana. Para mí, tras visitarlo año tras año durante casi una década, se ha convertido en mi segundo hogar. En este post quiero compartir contigo un poco de esa fascinación que hace que cada viajero regrese con el alma encendida.
@@ -152,7 +152,7 @@ window.Glosaurio.SEED_ARTICLES = [
     excerpt: 'Desde el bullicio de los bazares de Estambul hasta los valles lunares de Capadocia. Un viaje visual y sensorial a través de tierras de leyendas.',
     author: 'Jessica Lagos',
     authorRole: 'Operadora para Sueño Travel Chile • Especialista en Destinos Clásicos',
-    authorAvatar: 'Imagenes/JessicaLagos.jfif',
+    authorAvatar: 'Imagenes/JessicaLagos.webp',
     headerImage: 'Imagenes/turquia-mar-cerdeira.webp',
     content: `<p>
         Turquía es un destino de contrastes deslumbrantes. Situado físicamente entre Europa y Asia, no es solo un puente geográfico, sino también un punto de encuentro donde Oriente y Occidente se fusionan en la arquitectura, la gastronomía y las tradiciones cotidianas. En cada uno de mis viajes, Turquía me ha sorprendido con su vitalidad y hospitalidad sin límites.
@@ -179,6 +179,45 @@ window.Glosaurio.SEED_ARTICLES = [
     
     <p>
         Turquía es un destino seguro, vibrante y lleno de historias listas para ser descubiertas. Ya sea que busques el lujo de un resort en el mar Egeo o la aventura en los valles de Capadocia, puedo asesorarte para crear el viaje perfecto que combine confort y descubrimiento real.
+    </p>`,
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'viajar-en-grupo',
+    slug: 'viajar-en-grupo',
+    title: 'Descubre el mundo en buena compañía',
+    tag: 'Viajes Grupales',
+    excerpt: 'Viajar en grupo es mucho más que compartir un itinerario. Es crear amistades, descubrir nuevas culturas y vivir momentos que se transforman en recuerdos para toda la vida.',
+    author: 'Jessica Lagos',
+    authorRole: 'Operadora para Sueño Travel Chile • Coordinadora de Grupos Acompañados',
+    authorAvatar: 'Imagenes/JessicaLagos.webp',
+    headerImage: 'Imagenes/ParejaEgipto.webp',
+    content: `<p>
+        Mi pasión por conocer el mundo me ha llevado a recorrer numerosos países de forma independiente. Cada experiencia me ha permitido descubrir lugares auténticos, entender cada destino en profundidad y aprender qué hace que un viaje sea realmente inolvidable.
+    </p>
+    
+    <p>
+        Egipto ocupa un lugar muy especial en mi vida. Desde hace más de nueve años viajo allí cada año y se ha convertido en mi segundo hogar. Además, en cada aventura incorporo un nuevo destino, enriqueciendo constantemente mi experiencia para ofrecer viajes cada vez más completos y especiales.
+    </p>
+    
+    <p>
+        Hoy quiero compartir todo ese conocimiento contigo a través de viajes grupales acompañados, donde no solo visitarás los lugares más emblemáticos de Egipto, Jordania, Grecia y Turquía, sino que vivirás cada destino con la tranquilidad de estar acompañado por alguien que lo conoce de primera mano.
+    </p>
+    
+    <blockquote class="border-l-4 border-secondary pl-6 my-8 italic text-lg text-primary font-medium">
+        "Porque los mejores viajes no solo se recuerdan por los lugares que visitamos, sino también por las personas con las que los vivimos."
+    </blockquote>
+    
+    <p>
+        Cada grupo está cuidadosamente organizado para que solo tengas que disfrutar. Desde el momento en que decides viajar, cuentas con mi asesoría y acompañamiento. Durante el recorrido estaré contigo, coordinando cada detalle, resolviendo cualquier inquietud y compartiendo recomendaciones y experiencias que solo se adquieren después de haber recorrido estos lugares una y otra vez.
+    </p>
+    
+    <p>
+        Mi objetivo es que viajes con la confianza de sentirte acompañado en todo momento, compartiendo esta experiencia con personas que, como tú, sueñan con descubrir el mundo.
+    </p>
+    
+    <p>
+        Te invito a formar parte de mi próximo grupo y descubrir destinos fascinantes con la tranquilidad, el respaldo y la experiencia de viajar junto a alguien que conoce el camino.
     </p>`,
     createdAt: new Date().toISOString()
   }
