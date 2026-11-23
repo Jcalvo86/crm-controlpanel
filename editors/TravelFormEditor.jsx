@@ -1325,6 +1325,194 @@ export default function TravelFormEditor({ formData, setFormData, locations = []
           <span className="material-symbols-outlined" style={{ color: 'var(--primary)' }}>payments</span>
           Precios y Notas Adicionales
         </h2>
+
+        {/* Tarifas del Viaje (pricing_options) */}
+        <div className="mb-8 pb-6 border-b border-[var(--outline-variant)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 className="font-label-md text-[var(--on-surface)]">Tarifas del Viaje (Opciones de Precio)</h3>
+              <p className="text-xs text-[var(--on-surface-variant)] mt-0.5">
+                Define la tarifa del programa (ej. "Tour completo" terrestre, con opción de gestionar pasajes). Se mostrará como tarifa general y "Desde USD ..." en el catálogo.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  const current = Array.isArray(formData.pricingOptions) ? formData.pricingOptions : [];
+                  const template = [
+                    {
+                      id: 'tour_completo',
+                      label: 'Tour completo',
+                      label_en: 'Full tour',
+                      amount: '',
+                      currency: 'USD',
+                      subtitle: 'Programa terrestre completo (sin pasajes internacionales)',
+                      subtitle_en: 'Full land program (excluding international flights)',
+                      includes_flights: false,
+                      featured: false
+                    }
+                  ];
+                  setFormData({ ...formData, pricingOptions: current.length === 0 ? template : [...current, ...template] });
+                }}
+                className="btn-secondary text-xs flex items-center gap-1.5"
+                style={{ padding: '8px 14px' }}
+              >
+                <span className="material-symbols-outlined text-sm">auto_awesome</span>
+                Cargar plantilla estándar (Tour completo)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const current = Array.isArray(formData.pricingOptions) ? formData.pricingOptions : [];
+                  setFormData({
+                    ...formData,
+                    pricingOptions: [
+                      ...current,
+                      {
+                        id: '',
+                        label: '',
+                        label_en: '',
+                        amount: '',
+                        currency: 'USD',
+                        subtitle: '',
+                        subtitle_en: '',
+                        includes_flights: false,
+                        featured: false
+                      }
+                    ]
+                  });
+                }}
+                className="btn-primary text-xs flex items-center gap-1.5"
+                style={{ padding: '8px 14px' }}
+              >
+                <span className="material-symbols-outlined text-sm">add</span>
+                Agregar opción
+              </button>
+            </div>
+          </div>
+
+          {Array.isArray(formData.pricingOptions) && formData.pricingOptions.length > 0 ? (
+            <div className="space-y-4">
+              {formData.pricingOptions.map((opt, idx) => {
+                const updateOption = (field, value) => {
+                  const updated = formData.pricingOptions.map((row, rIdx) =>
+                    rIdx === idx ? { ...row, [field]: value } : row
+                  );
+                  setFormData({ ...formData, pricingOptions: updated });
+                };
+                const removeOption = () => {
+                  setFormData({
+                    ...formData,
+                    pricingOptions: formData.pricingOptions.filter((_, rIdx) => rIdx !== idx)
+                  });
+                };
+
+                return (
+                  <div key={idx} className="bg-[var(--surface-container-low)] p-4 rounded-xl border border-[var(--outline-variant)] space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">
+                        Opción #{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={removeOption}
+                        className="text-xs text-red-600 hover:text-red-700 font-semibold flex items-center gap-1"
+                      >
+                        <span className="material-symbols-outlined text-sm">delete</span>
+                        Eliminar
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="flex flex-col gap-1">
+                        <label className="text-xs font-semibold text-[var(--on-surface-variant)]">Etiqueta (ES) *</label>
+                        <input
+                          type="text"
+                          value={opt.label || ''}
+                          onChange={(e) => updateOption('label', e.target.value)}
+                          placeholder="Ej: Tour completo"
+                          className="form-input"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label className="text-xs font-semibold text-[var(--on-surface-variant)]">Etiqueta (EN)</label>
+                        <input
+                          type="text"
+                          value={opt.label_en || ''}
+                          onChange={(e) => updateOption('label_en', e.target.value)}
+                          placeholder="Ej: Full tour"
+                          className="form-input"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label className="text-xs font-semibold text-[var(--on-surface-variant)]">Monto (USD) *</label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={opt.amount || ''}
+                          onChange={(e) => updateOption('amount', e.target.value)}
+                          placeholder="Ej: 4400"
+                          className="form-input tabular-nums"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="flex flex-col gap-1">
+                        <label className="text-xs font-semibold text-[var(--on-surface-variant)]">Subtítulo (ES)</label>
+                        <input
+                          type="text"
+                          value={opt.subtitle || ''}
+                          onChange={(e) => updateOption('subtitle', e.target.value)}
+                          placeholder="Ej: Programa terrestre completo (sin pasajes)"
+                          className="form-input"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label className="text-xs font-semibold text-[var(--on-surface-variant)]">Subtítulo (EN)</label>
+                        <input
+                          type="text"
+                          value={opt.subtitle_en || ''}
+                          onChange={(e) => updateOption('subtitle_en', e.target.value)}
+                          placeholder="Ej: Full land program (excluding flights)"
+                          className="form-input"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-6 pt-1">
+                      <label className="flex items-center gap-2 text-xs font-semibold text-[var(--on-surface)] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(opt.includes_flights)}
+                          onChange={(e) => updateOption('includes_flights', e.target.checked)}
+                          className="w-4 h-4 rounded border-[var(--outline)] text-[var(--primary)]"
+                        />
+                        Incluye pasajes
+                      </label>
+                      <label className="flex items-center gap-2 text-xs font-semibold text-[var(--on-surface)] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(opt.featured)}
+                          onChange={(e) => updateOption('featured', e.target.checked)}
+                          className="w-4 h-4 rounded border-[var(--outline)] text-[var(--primary)]"
+                        />
+                        Destacado
+                      </label>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-[var(--on-surface-variant)] italic bg-[var(--surface-container-low)] p-4 rounded-xl border border-dashed border-[var(--outline-variant)]">
+              Sin tarifas definidas aún. Usa "Cargar plantilla estándar" o "+ Agregar opción" cuando quieras publicar precios para este viaje.
+            </p>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="flex flex-col gap-2">
             <label className="font-label-md" style={{ color: 'var(--on-surface-variant)' }}>Costo de Visa (USD)</label>

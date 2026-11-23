@@ -23,6 +23,21 @@ export const buildTravelPayload = (formData, isDraft) => ({
   duration_nights: parseInt(formData.durationNights) || 0,
   allow_private: formData.allowPrivate || false,
   private_price_from: formData.privatePriceFrom || '',
+  pricing_options: Array.isArray(formData.pricingOptions)
+    ? formData.pricingOptions
+        .filter(opt => opt && (opt.label || '').trim() && Number(opt.amount) > 0)
+        .map((opt, idx) => ({
+          id: (opt.id || opt.label || `option_${idx + 1}`).toString().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''),
+          label: (opt.label || '').trim(),
+          label_en: (opt.label_en || '').trim(),
+          amount: Number(opt.amount) || 0,
+          currency: opt.currency || 'USD',
+          subtitle: (opt.subtitle || '').trim(),
+          subtitle_en: (opt.subtitle_en || '').trim(),
+          includes_flights: Boolean(opt.includes_flights),
+          featured: Boolean(opt.featured)
+        }))
+    : [],
   is_published: !isDraft,
   created_at: new Date().toISOString(),
   destinations_summary: typeof formData.destinationsSummary === 'string'

@@ -42,6 +42,7 @@ export const createEmptyFormData = (workAreas = [], contentTypes = []) => ({
   durationDays: 1,
   durationNights: 0,
   destinationsSummary: '',
+  pricingOptions: [],
   visaCostUSD: 0,
   hotelTaxUSD: 0,
   disclaimer: '',
