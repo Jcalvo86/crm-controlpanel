@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import HoldToConfirmButton from '../components/HoldToConfirmButton.jsx';
 import { uploadFile } from '../utils/upload.js';
 import ImageUploader from '../components/ImageUploader.jsx';
+import ImageFocalPointPicker from '../components/ImageFocalPointPicker.jsx';
 
 const formatOptionLabel = (loc) => {
   if (!loc) return '';
@@ -646,6 +647,12 @@ export default function TravelFormEditor({ formData, setFormData, locations = []
                 }));
               }}
               label="Imagen del Viaje (Portada y Cabecera)"
+            />
+            <ImageFocalPointPicker
+              imageUrl={formData.imageUrl || formData.image_url || formData.headerImageUrl || formData.header_image_url || ''}
+              focusX={formData.coverFocusX ?? 50}
+              focusY={formData.coverFocusY ?? 50}
+              onChange={({ x, y }) => setFormData(prev => ({ ...prev, coverFocusX: x, coverFocusY: y }))}
             />
           </div>
           <div className="flex flex-col gap-2">

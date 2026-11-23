@@ -73,7 +73,9 @@ export const buildTravelPayload = (formData, isDraft) => ({
   
   // Image properties
   image_url: formData.imageUrl || formData.image_url || '',
-  header_image_url: formData.headerImageUrl || formData.header_image_url || ''
+  header_image_url: formData.headerImageUrl || formData.header_image_url || '',
+  cover_focus_x: formData.coverFocusX !== undefined && formData.coverFocusX !== '' ? Number(formData.coverFocusX) : 50,
+  cover_focus_y: formData.coverFocusY !== undefined && formData.coverFocusY !== '' ? Number(formData.coverFocusY) : 50
 });
 
 /**
@@ -158,6 +160,8 @@ export const buildLocationPayload = (formData, isDraft) => {
     map_url: formData.mapUrl || '',
     image_url: formData.imageUrl || '',
     image_urls: formData.imageUrls || [],
+    cover_focus_x: formData.coverFocusX !== undefined && formData.coverFocusX !== '' ? Number(formData.coverFocusX) : 50,
+    cover_focus_y: formData.coverFocusY !== undefined && formData.coverFocusY !== '' ? Number(formData.coverFocusY) : 50,
     suggested_itineraries: formData.suggestedItineraries || [],
     location_type: formData.locationType || '',
     parent_region_id: formData.parentRegionId || null,
@@ -203,6 +207,8 @@ export const buildDeparturePayload = (formData, isDraft) => ({
   passengers_count: parseInt(formData.passengersCount) || 0,
   price_override: formData.priceOverride ? parseFloat(formData.priceOverride) : null,
   status: formData.status || 'open',
+  blog_post_id: formData.blogPostId || null,
+  use_blog_cover_image: Boolean(formData.useBlogCoverImage),
   is_draft: isDraft
 });
 
@@ -220,8 +226,21 @@ export const buildBlogPayload = (formData, isDraft) => ({
   read_time: parseInt(formData.readTime) || 0,
   summary: formData.summary || '',
   cover_image: formData.coverImage || '',
+  cover_focus_x: formData.coverFocusX !== undefined && formData.coverFocusX !== '' ? Number(formData.coverFocusX) : 50,
+  cover_focus_y: formData.coverFocusY !== undefined && formData.coverFocusY !== '' ? Number(formData.coverFocusY) : 50,
   tags: formData.tags || [],
   content: formData.content || '',
+  related_travel_id: formData.relatedTravelId || null,
+  trip_date_label: (formData.tripDateLabel || '').trim(),
+  passenger_comments: Array.isArray(formData.passengerComments)
+    ? formData.passengerComments
+        .filter(c => (c?.author || '').trim() || (c?.text || '').trim())
+        .map(c => ({
+          author: (c.author || '').trim(),
+          origin: (c.origin || '').trim(),
+          text: (c.text || '').trim()
+        }))
+    : [],
   is_draft: isDraft,
   created_at: new Date().toISOString()
 });

@@ -97,6 +97,22 @@ export const createEmptyFormData = (workAreas = [], contentTypes = []) => ({
   passengersCount: 0,
   priceOverride: '',
   status: 'open',
+  blogPostId: '',
+  useBlogCoverImage: false,
+
+  // Blog fields
+  slug: '',
+  author: 'Equipo Sueño Travel',
+  readTime: 5,
+  summary: '',
+  coverImage: '',
+  coverFocusX: 50,
+  coverFocusY: 50,
+  tags: [],
+  content: '',
+  relatedTravelId: '',
+  tripDateLabel: '',
+  passengerComments: [],
 
   // Legacy / unused fields kept for backward compat
   tokenName: '',

@@ -271,6 +271,38 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
   const [locations, setLocations] = useState([]);
   const [travels, setTravels] = useState([]);
   const [departures, setDepartures] = useState([]);
+  const [blogPosts, setBlogPosts] = useState([]);
+
+  const fetchBlogPosts = async () => {
+    try {
+      if (config.provider === 'localStorage') {
+        const cached = localStorage.getItem('glosaurio_blog');
+        const parsed = cached ? JSON.parse(cached) : [];
+        setBlogPosts(parsed.map(p => ({
+          id: p.id,
+          title: p.title || '',
+          slug: p.slug || '',
+          coverImage: p.cover_image || p.coverImage || p.headerImage || '',
+          coverFocusX: p.cover_focus_x ?? p.coverFocusX ?? 50,
+          coverFocusY: p.cover_focus_y ?? p.coverFocusY ?? 50,
+          isDraft: p.is_draft ?? p.isDraft ?? false
+        })));
+      } else {
+        const rawPosts = await service.getItems('cms_posts');
+        setBlogPosts((rawPosts || []).map(p => ({
+          id: p.id,
+          title: p.title || '',
+          slug: p.slug || '',
+          coverImage: p.cover_image || p.coverImage || p.headerImage || '',
+          coverFocusX: p.cover_focus_x ?? p.coverFocusX ?? 50,
+          coverFocusY: p.cover_focus_y ?? p.coverFocusY ?? 50,
+          isDraft: p.is_draft ?? p.isDraft ?? false
+        })));
+      }
+    } catch (e) {
+      console.error('Error fetching blog posts:', e);
+    }
+  };
 
   const fetchDepartures = async () => {
     try {
@@ -376,6 +408,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
       fetchLocations();
       fetchTravels();
       fetchDepartures();
+      fetchBlogPosts();
     }
   }, [session, activeModule]);
 
@@ -412,6 +445,8 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
             passengersCount: item.passengers_count !== undefined ? item.passengers_count : 0,
             priceOverride: item.price_override || item.priceOverride || '',
             status: item.status || 'open',
+            blogPostId: item.blog_post_id || item.blogPostId || '',
+            useBlogCoverImage: Boolean(item.use_blog_cover_image ?? item.useBlogCoverImage ?? false),
             isDraft: item.is_draft || item.isDraft || false
           };
         }
@@ -428,6 +463,8 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
             mapUrl: item.map_url || item.mapUrl || '',
             imageUrl: item.image_url || item.imageUrl || '',
             imageUrls: Array.isArray(item.image_urls) ? item.image_urls : (Array.isArray(item.imageUrls) ? item.imageUrls : []),
+            coverFocusX: item.cover_focus_x ?? item.coverFocusX ?? 50,
+            coverFocusY: item.cover_focus_y ?? item.coverFocusY ?? 50,
             suggestedItineraries: Array.isArray(item.suggested_itineraries) ? item.suggested_itineraries : (Array.isArray(item.suggestedItineraries) ? item.suggestedItineraries : []),
             locationType: item.location_type || item.locationType || '',
             parentRegionId: item.parent_region_id || item.parentRegionId || '',
@@ -479,6 +516,8 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
           flavorText: item.flavor_text || item.flavorText || item.agency || '',
           imageUrl: item.imageUrl || item.image_url || '',
           headerImageUrl: item.headerImageUrl || item.header_image_url || '',
+          coverFocusX: item.cover_focus_x ?? item.coverFocusX ?? 50,
+          coverFocusY: item.cover_focus_y ?? item.coverFocusY ?? 50,
           durationDays: item.duration_days !== undefined ? item.duration_days : (item.durationDays || 1),
           durationNights: item.duration_nights !== undefined ? item.duration_nights : (item.durationNights || 0),
           destinationsSummary: Array.isArray(item.destinations_summary) ? item.destinations_summary : (Array.isArray(item.destinationsSummary) ? item.destinationsSummary : []),
@@ -499,7 +538,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
             : (Array.isArray(item.hotels_planned) ? item.hotels_planned : []),
           
           isPublished: item.is_published !== undefined ? item.is_published : (item.isPublished !== undefined ? item.isPublished : true),
-          isDraft: item.is_published !== undefined ? !item.is_published : (item.isDraft || false),
+          isDraft: item.is_draft !== undefined ? item.is_draft : (item.is_published !== undefined ? !item.is_published : (item.isDraft || false)),
           
           steps: Array.isArray(item.steps) ? item.steps : [],
           results: item.results || '',
@@ -510,8 +549,13 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
           readTime: item.read_time || item.readTime || 0,
           summary: item.summary || '',
           coverImage: item.cover_image || item.coverImage || '',
+          coverFocusX: item.cover_focus_x ?? item.coverFocusX ?? 50,
+          coverFocusY: item.cover_focus_y ?? item.coverFocusY ?? 50,
           tags: Array.isArray(item.tags) ? item.tags : [],
-          content: item.content || ''
+          content: item.content || '',
+          relatedTravelId: item.related_travel_id || item.relatedTravelId || '',
+          tripDateLabel: item.trip_date_label || item.tripDateLabel || '',
+          passengerComments: Array.isArray(item.passenger_comments) ? item.passenger_comments : (Array.isArray(item.passengerComments) ? item.passengerComments : [])
         };
       });
       setItems(mapped);
@@ -603,6 +647,9 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
       if (activeModule === 'location') {
         fetchLocations();
       }
+      if (activeModule === 'blog') {
+        fetchBlogPosts();
+      }
 
       // Reset Form
       setIsEditing(false);
@@ -653,6 +700,8 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
         servicesIncludedList: item.servicesIncludedList || [],
         servicesExcludedList: item.servicesExcludedList && item.servicesExcludedList.length > 0 ? item.servicesExcludedList : [''],
         hotelsPlanned: item.hotelsPlanned || [],
+        coverFocusX: item.cover_focus_x ?? item.coverFocusX ?? 50,
+        coverFocusY: item.cover_focus_y ?? item.coverFocusY ?? 50,
         isDraft: item.is_published !== undefined ? !item.is_published : (item.isPublished !== undefined ? !item.isPublished : false)
       });
       setCreatingTypeSelected(true);
@@ -668,6 +717,8 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
         passengersCount: item.passengersCount !== undefined ? item.passengersCount : 0,
         priceOverride: item.priceOverride || '',
         status: item.status || 'open',
+        blogPostId: item.blogPostId || '',
+        useBlogCoverImage: Boolean(item.useBlogCoverImage),
         isDraft: item.isDraft || false
       });
       setCreatingTypeSelected(true);
@@ -686,6 +737,8 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
         mapUrl: item.mapUrl || '',
         imageUrl: item.imageUrl || '',
         imageUrls: item.imageUrls || [],
+        coverFocusX: item.coverFocusX ?? 50,
+        coverFocusY: item.coverFocusY ?? 50,
         suggestedItineraries: item.suggestedItineraries || [],
         locationType: item.locationType || '',
         parentRegionId: item.parentRegionId || '',
@@ -753,8 +806,13 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
         summary: item.summary || '',
         content: item.content || '',
         coverImage: item.coverImage || '',
+        coverFocusX: item.coverFocusX ?? 50,
+        coverFocusY: item.coverFocusY ?? 50,
         tags: Array.isArray(item.tags) ? item.tags : [],
         readTime: item.readTime || 5,
+        relatedTravelId: item.relatedTravelId || '',
+        tripDateLabel: item.tripDateLabel || '',
+        passengerComments: Array.isArray(item.passengerComments) ? item.passengerComments : [],
         isDraft: item.isDraft || false
       });
       setCreatingTypeSelected(true);
@@ -1290,6 +1348,8 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
         summary: item.summary || '',
         content: item.content || '',
         coverImage: item.coverImage || '',
+        coverFocusX: item.coverFocusX ?? 50,
+        coverFocusY: item.coverFocusY ?? 50,
         tags: Array.isArray(item.tags) ? item.tags : [],
         readTime: item.readTime || 5,
         isDraft: item.isDraft !== undefined ? item.isDraft : (item.is_draft !== undefined ? item.is_draft : true)
@@ -1479,8 +1539,8 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
             </button>
 
             {config.activeModules && config.activeModules.map(modKey => {
-              const label = modKey === 'design_tokens' ? 'UI Kit / Marca' : (modKey === 'terms' ? 'Conceptos' : modKey === 'travel' ? 'Viajes' : modKey === 'location' ? 'Destinos' : modKey === 'departure' ? 'Salidas' : modKey === 'products' ? 'Productos' : modKey);
-              const icon = modKey === 'design_tokens' ? 'palette' : (modKey === 'terms' ? 'menu_book' : modKey === 'travel' ? 'flight_takeoff' : modKey === 'location' ? 'map' : modKey === 'departure' ? 'calendar_month' : modKey === 'products' ? 'shopping_bag' : 'extension');
+              const label = modKey === 'design_tokens' ? 'UI Kit / Marca' : (modKey === 'terms' ? 'Conceptos' : modKey === 'travel' ? 'Viajes' : modKey === 'location' ? 'Destinos' : modKey === 'departure' ? 'Salidas' : modKey === 'products' ? 'Productos' : modKey === 'blog' ? 'Bitácora / Blog' : modKey);
+              const icon = modKey === 'design_tokens' ? 'palette' : (modKey === 'terms' ? 'menu_book' : modKey === 'travel' ? 'flight_takeoff' : modKey === 'location' ? 'map' : modKey === 'departure' ? 'calendar_month' : modKey === 'products' ? 'shopping_bag' : modKey === 'blog' ? 'article' : 'extension');
               const isActive = activeModule === modKey;
 
               return (
@@ -1575,10 +1635,10 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
               <h2 className="text-xl md:text-2xl font-bold text-[var(--on-surface)] whitespace-nowrap">
                 {showForm
                   ? (isEditing 
-                      ? (activeModule === 'travel' ? 'Editar Viaje' : activeModule === 'location' ? 'Editar Destino' : activeModule === 'departure' ? 'Editar Salida' : activeModule === 'terms' ? 'Editar Término / Condición' : activeModule === 'design_tokens' ? 'Editar UI Kit' : 'Editar Concepto')
-                      : (!creatingTypeSelected ? 'Añadir Nuevo Registro' : (activeModule === 'travel' ? 'Nuevo Viaje' : activeModule === 'location' ? 'Nuevo Destino' : activeModule === 'departure' ? 'Nueva Salida' : activeModule === 'terms' ? 'Nuevo Término / Condición' : activeModule === 'design_tokens' ? 'Nuevo UI Kit' : 'Nuevo Concepto'))
+                      ? (activeModule === 'travel' ? 'Editar Viaje' : activeModule === 'location' ? 'Editar Destino' : activeModule === 'departure' ? 'Editar Salida' : activeModule === 'blog' ? 'Editar Artículo' : activeModule === 'terms' ? 'Editar Término / Condición' : activeModule === 'design_tokens' ? 'Editar UI Kit' : 'Editar Concepto')
+                      : (!creatingTypeSelected ? 'Añadir Nuevo Registro' : (activeModule === 'travel' ? 'Nuevo Viaje' : activeModule === 'location' ? 'Nuevo Destino' : activeModule === 'departure' ? 'Nueva Salida' : activeModule === 'blog' ? 'Nuevo Artículo' : activeModule === 'terms' ? 'Nuevo Término / Condición' : activeModule === 'design_tokens' ? 'Nuevo UI Kit' : 'Nuevo Concepto'))
                     )
-                  : (activeModule === 'dashboard' ? 'Panel de Control' : activeModule === 'travel' ? 'Gestión de Viajes' : activeModule === 'design_tokens' ? 'Gestión de UI Kit / Marca' : activeModule === 'terms' ? 'Gestión de Conceptos / Glosario' : activeModule === 'products' ? 'Gestión de Productos' : activeModule === 'location' ? 'Gestión de Destinos' : activeModule === 'departure' ? 'Salidas Programadas' : 'Gestión de Contenidos')}
+                  : (activeModule === 'dashboard' ? 'Panel de Control' : activeModule === 'travel' ? 'Gestión de Viajes' : activeModule === 'design_tokens' ? 'Gestión de UI Kit / Marca' : activeModule === 'terms' ? 'Gestión de Conceptos / Glosario' : activeModule === 'products' ? 'Gestión de Productos' : activeModule === 'location' ? 'Gestión de Destinos' : activeModule === 'departure' ? 'Salidas Programadas' : activeModule === 'blog' ? 'Bitácora / Blog' : 'Gestión de Contenidos')}
               </h2>
             </div>
 
@@ -1921,11 +1981,13 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
                       formData={formData}
                       setFormData={setFormData}
                       travels={travels}
+                      blogPosts={blogPosts}
                     />
                   ) : activeModule === 'blog' ? (
                     <BlogFormEditor
                       formData={formData}
                       setFormData={setFormData}
+                      travels={travels}
                     />
                   ) : activeModule === 'location' ? (
                     <LocationFormEditor

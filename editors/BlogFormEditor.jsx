@@ -1,6 +1,9 @@
 import React from 'react';
+import PassengerCommentsEditor from './PassengerCommentsEditor.jsx';
+import ImageUploader from '../components/ImageUploader.jsx';
+import ImageFocalPointPicker from '../components/ImageFocalPointPicker.jsx';
 
-export default function BlogFormEditor({ formData, setFormData }) {
+export default function BlogFormEditor({ formData, setFormData, travels = [] }) {
   const handleChange = (e) => {
     const { id, value, type, checked } = e.target;
     setFormData(prev => ({
@@ -81,9 +84,52 @@ export default function BlogFormEditor({ formData, setFormData }) {
           <textarea id="summary" value={formData.summary || ''} onChange={handleChange} className="form-input" rows="2" required placeholder="Breve texto introductorio..."></textarea>
         </div>
 
-        <div className="space-y-1">
-          <label htmlFor="coverImage" className="form-label">Imagen de Portada (URL)</label>
-          <input type="url" id="coverImage" value={formData.coverImage || ''} onChange={handleChange} className="form-input" placeholder="https://ejemplo.com/imagen.jpg" />
+        <div className="space-y-2">
+          <ImageUploader
+            value={formData.coverImage || ''}
+            onChange={(url) => setFormData(prev => ({ ...prev, coverImage: url }))}
+            label="Imagen de Portada del Artículo"
+          />
+          <div className="space-y-1">
+            <label htmlFor="coverImage" className="form-label text-xs">O ingresa URL directa de portada (Opcional)</label>
+            <input type="url" id="coverImage" value={formData.coverImage || ''} onChange={handleChange} className="form-input text-xs" placeholder="https://ejemplo.com/imagen.jpg" />
+          </div>
+          <ImageFocalPointPicker
+            imageUrl={formData.coverImage}
+            focusX={formData.coverFocusX ?? 50}
+            focusY={formData.coverFocusY ?? 50}
+            onChange={({ x, y }) => setFormData(prev => ({ ...prev, coverFocusX: x, coverFocusY: y }))}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-[var(--outline-variant)]">
+          <div className="space-y-1">
+            <label htmlFor="relatedTravelId" className="form-label">Viaje Relacionado (Opcional)</label>
+            <select
+              id="relatedTravelId"
+              value={formData.relatedTravelId || ''}
+              onChange={handleChange}
+              className="form-input w-full"
+            >
+              <option value="">-- Sin viaje vinculado --</option>
+              {travels.map(t => (
+                <option key={t.id} value={t.id}>
+                  {t.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="tripDateLabel" className="form-label">Fecha del Viaje Realizado (Opcional)</label>
+            <input
+              type="text"
+              id="tripDateLabel"
+              value={formData.tripDateLabel || ''}
+              onChange={handleChange}
+              className="form-input"
+              placeholder="Ej: Octubre 2026"
+            />
+          </div>
         </div>
 
         <div className="space-y-1">
@@ -108,6 +154,11 @@ export default function BlogFormEditor({ formData, setFormData }) {
           <textarea id="content" value={formData.content || ''} onChange={handleChange} className="form-input font-mono text-sm" rows="15" placeholder="Escribe aquí el contenido de tu post..."></textarea>
         </div>
       </div>
+
+      <PassengerCommentsEditor
+        comments={formData.passengerComments || []}
+        onChange={(nextComments) => setFormData(prev => ({ ...prev, passengerComments: nextComments }))}
+      />
       
       <div className="glass-panel p-4 flex items-center gap-3">
          <input type="checkbox" id="isDraft" checked={formData.isDraft || false} onChange={handleChange} className="w-5 h-5 rounded border-[var(--outline-variant)] text-[var(--primary)] focus:ring-[var(--primary)]" />

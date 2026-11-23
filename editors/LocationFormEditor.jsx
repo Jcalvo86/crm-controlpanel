@@ -1,6 +1,7 @@
 import React from 'react';
 import { uploadFile } from '../utils/upload.js';
 import ImageUploader from '../components/ImageUploader.jsx';
+import ImageFocalPointPicker from '../components/ImageFocalPointPicker.jsx';
 
 export default function LocationFormEditor({
   formData,
@@ -392,6 +393,12 @@ export default function LocationFormEditor({
                 }
               }}
               label="Imagen de Portada (Tarjeta / Cabecera)"
+            />
+            <ImageFocalPointPicker
+              imageUrl={formData.imageUrl || ''}
+              focusX={formData.coverFocusX ?? 50}
+              focusY={formData.coverFocusY ?? 50}
+              onChange={({ x, y }) => setFormData(prev => ({ ...prev, coverFocusX: x, coverFocusY: y }))}
             />
           </div>
         </div>

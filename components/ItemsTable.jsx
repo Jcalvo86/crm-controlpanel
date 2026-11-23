@@ -132,6 +132,8 @@ export default function ItemsTable({
                   servicesIncludedList: [],
                   servicesExcludedList: [''],
                   hotelsPlanned: [],
+                  coverFocusX: 50,
+                  coverFocusY: 50,
                   isDraft: true
                 });
                 setCreatingTypeSelected(true);
@@ -166,6 +168,8 @@ export default function ItemsTable({
                   highlights: [],
                   travelerTips: '',
                   nearbyLocations: [],
+                  coverFocusX: 50,
+                  coverFocusY: 50,
                   isDraft: true
                 });
                 setActivePanels({
@@ -194,9 +198,28 @@ export default function ItemsTable({
                   readTime: 5,
                   summary: '',
                   coverImage: '',
+                  coverFocusX: 50,
+                  coverFocusY: 50,
                   tags: [],
                   content: '',
+                  relatedTravelId: '',
+                  tripDateLabel: '',
+                  passengerComments: [],
                   isDraft: true
+                });
+                setCreatingTypeSelected(true);
+              } else if (activeModule === 'departure') {
+                setFormData({
+                  travelId: '',
+                  departureDate: '',
+                  endDate: '',
+                  capacity: 10,
+                  passengersCount: 0,
+                  priceOverride: '',
+                  status: 'open',
+                  blogPostId: '',
+                  useBlogCoverImage: false,
+                  isDraft: false
                 });
                 setCreatingTypeSelected(true);
               } else {
@@ -506,6 +529,11 @@ export default function ItemsTable({
                                 💲 {item.priceOverride}
                               </span>
                             )}
+                            {item.blogPostId && (
+                              <span className="chip chip-neutral font-medium">
+                                📝 Crónica vinculada
+                              </span>
+                            )}
                           </div>
                         ) : activeModule === 'location' ? (
                           <div className="flex flex-col gap-0.5 text-xs truncate max-w-full">
@@ -543,6 +571,7 @@ export default function ItemsTable({
                         let statusLabel = 'Abierta';
                         if (item.status === 'confirmed') { chipColor = 'chip-tertiary'; statusLabel = 'Confirmada'; }
                         if (item.status === 'closed') { chipColor = 'chip-error'; statusLabel = 'Cerrada'; }
+                        if (item.status === 'completed') { chipColor = 'chip-tertiary'; statusLabel = 'Realizado'; }
                         if (item.status === 'cancelled') { chipColor = 'chip-neutral'; statusLabel = 'Cancelada'; }
                         return (
                           <span className={`chip ${chipColor} font-bold`}>
