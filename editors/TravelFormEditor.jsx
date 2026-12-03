@@ -3,6 +3,7 @@ import HoldToConfirmButton from '../components/HoldToConfirmButton.jsx';
 import { uploadFile } from '../utils/upload.js';
 import ImageUploader from '../components/ImageUploader.jsx';
 import ImageFocalPointPicker from '../components/ImageFocalPointPicker.jsx';
+import ActivityCategorySelect from '../components/ActivityCategorySelect.jsx';
 
 const formatOptionLabel = (loc) => {
   if (!loc) return '';
@@ -150,6 +151,101 @@ export default function TravelFormEditor({ formData, setFormData, locations = []
   // ── ITINERARIO MANAGEMENT ──────────────────────────────────────────
   const itinerary = formData.itinerary || [];
 
+  const deriveDayLocations = (day, allLocations = locations) => {
+    const acts = day?.activities || [];
+    const seenIds = new Set();
+    const seenNames = new Set();
+    const result = [];
+
+    acts.forEach(act => {
+      let pill = null;
+      if (act.locationId) {
+        const live = allLocations.find(l => l.id === act.locationId);
+        if (live) pill = { id: live.id, name: live.name };
+      }
+      if (!pill && act.locationName && act.locationName.trim()) {
+        const clean = act.locationName.trim();
+        const matched = allLocations.find(l => formatOptionLabel(l) === clean || l.name === clean);
+        pill = matched ? { id: matched.id, name: matched.name } : { id: 'custom', name: clean };
+      }
+      if (!pill || !pill.name) return;
+
+      const idKey = pill.id && pill.id !== 'custom' ? pill.id : null;
+      const nameKey = pill.name.trim().toLowerCase();
+      if ((idKey && seenIds.has(idKey)) || (nameKey && seenNames.has(nameKey))) return;
+
+      if (idKey) seenIds.add(idKey);
+      if (nameKey) seenNames.add(nameKey);
+      result.push(pill);
+    });
+
+    return result;
+  };
+
+  // Reconcile stored activity location names & derive day.locations strictly from day.activities
+  useEffect(() => {
+    if (!locations || locations.length === 0) return;
+    setFormData(prev => {
+      const currentItinerary = prev.itinerary || [];
+      if (currentItinerary.length === 0) return prev;
+      let changed = false;
+      const nextItinerary = currentItinerary.map(day => {
+        let dayChanged = false;
+        let nextActs = day.activities;
+        if (Array.isArray(day.activities) && day.activities.length > 0) {
+          let actsChanged = false;
+          const mappedActs = day.activities.map(act => {
+            if (act.locationId) {
+              const live = locations.find(l => l.id === act.locationId);
+              const liveLabel = live ? formatOptionLabel(live) : '';
+              if (liveLabel && liveLabel !== act.locationName) {
+                actsChanged = true;
+                return { ...act, locationName: liveLabel };
+              }
+            } else if (act.locationName && act.locationName.trim()) {
+              const clean = act.locationName.trim();
+              const matched = locations.find(l => formatOptionLabel(l) === clean || l.name === clean);
+              if (matched) {
+                actsChanged = true;
+                return { ...act, locationId: matched.id, locationName: formatOptionLabel(matched) };
+              }
+            }
+            return act;
+          });
+          if (actsChanged) {
+            dayChanged = true;
+            nextActs = mappedActs;
+          }
+        }
+
+        const nextLocs = deriveDayLocations({ ...day, activities: nextActs }, locations);
+        const nextLocationId = nextLocs[0]?.id || '';
+        const nextCustomLocationName = nextLocs[0]?.id === 'custom' ? nextLocs[0]?.name : '';
+
+        if (
+          JSON.stringify(nextLocs) !== JSON.stringify(day.locations || []) ||
+          (day.locationId || '') !== nextLocationId ||
+          (day.customLocationName || '') !== nextCustomLocationName
+        ) {
+          dayChanged = true;
+        }
+
+        if (dayChanged) {
+          changed = true;
+          return {
+            ...day,
+            activities: nextActs,
+            locations: nextLocs,
+            locationId: nextLocationId,
+            customLocationName: nextCustomLocationName
+          };
+        }
+        return day;
+      });
+      return changed ? { ...prev, itinerary: nextItinerary } : prev;
+    });
+  }, [locations, formData.id, setFormData]);
+
   const handleItineraryChange = (idx, fieldOrObject, val) => {
     setFormData(prev => {
       const nextIt = [...(prev.itinerary || [])];
@@ -159,59 +255,6 @@ export default function TravelFormEditor({ formData, setFormData, locations = []
         nextIt[idx] = { ...nextIt[idx], [fieldOrObject]: val };
       }
       return { ...prev, itinerary: nextIt };
-    });
-  };
-
-  const addLocationPill = (dayIdx, val) => {
-    if (!val || !val.trim()) return;
-    const cleanVal = val.trim();
-    const matchedLoc = locations.find(l => formatOptionLabel(l) === cleanVal || l.name === cleanVal);
-    
-    const dayRecord = itinerary[dayIdx] || {};
-    const currentLocs = dayRecord.locations || (
-      dayRecord.locationId 
-        ? [{ id: dayRecord.locationId, name: dayRecord.customLocationName || (locations.find(l => l.id === dayRecord.locationId)?.name || 'Ubicación') }]
-        : []
-    );
-
-    const pill = matchedLoc 
-      ? { id: matchedLoc.id, name: matchedLoc.name }
-      : { id: 'custom', name: cleanVal };
-      
-    if (currentLocs.some(l => l.name.toLowerCase() === pill.name.toLowerCase())) {
-      handleItineraryChange(dayIdx, { tempLocationInput: '' });
-      return;
-    }
-
-    const nextLocs = [...currentLocs, pill];
-    
-    const updates = {
-      locations: nextLocs,
-      tempLocationInput: '',
-      locationId: nextLocs[0]?.id || '',
-      customLocationName: nextLocs[0]?.id === 'custom' ? nextLocs[0]?.name : ''
-    };
-
-    if (matchedLoc && matchedLoc.imageUrl && !dayRecord.imageUrl) {
-      updates.imageUrl = matchedLoc.imageUrl;
-    }
-
-    handleItineraryChange(dayIdx, updates);
-  };
-
-  const removeLocationPill = (dayIdx, pillIdx) => {
-    const dayRecord = itinerary[dayIdx] || {};
-    const currentLocs = dayRecord.locations || (
-      dayRecord.locationId 
-        ? [{ id: dayRecord.locationId, name: dayRecord.customLocationName || (locations.find(l => l.id === dayRecord.locationId)?.name || 'Ubicación') }]
-        : []
-    );
-    const nextLocs = currentLocs.filter((_, i) => i !== pillIdx);
-    
-    handleItineraryChange(dayIdx, { 
-      locations: nextLocs,
-      locationId: nextLocs[0]?.id || '',
-      customLocationName: nextLocs[0]?.id === 'custom' ? nextLocs[0]?.name : ''
     });
   };
 
@@ -229,7 +272,6 @@ export default function TravelFormEditor({ formData, setFormData, locations = []
         dayNumber: itinerary.length + 1,
         locationId: '',
         customLocationName: '',
-        accommodationType: '',
         imageUrl: '',
         activities: [{ type: '', description: '' }]
       }
@@ -254,10 +296,20 @@ export default function TravelFormEditor({ formData, setFormData, locations = []
   };
 
   const removeDayActivity = (dayIdx, actIdx) => {
-    const nextIt = [...itinerary];
-    const dayActs = nextIt[dayIdx].activities || [];
-    nextIt[dayIdx].activities = dayActs.filter((_, i) => i !== actIdx);
-    setFormData({ ...formData, itinerary: nextIt });
+    setFormData(prev => {
+      const nextIt = [...(prev.itinerary || [])];
+      const dayRecord = nextIt[dayIdx] || {};
+      const nextActs = (dayRecord.activities || []).filter((_, i) => i !== actIdx);
+      const nextLocs = deriveDayLocations({ ...dayRecord, activities: nextActs }, locations);
+      nextIt[dayIdx] = {
+        ...dayRecord,
+        activities: nextActs,
+        locations: nextLocs,
+        locationId: nextLocs[0]?.id || '',
+        customLocationName: nextLocs[0]?.id === 'custom' ? nextLocs[0]?.name : ''
+      };
+      return { ...prev, itinerary: nextIt };
+    });
   };
 
   const handleDayActivityChange = (dayIdx, actIdx, field, val) => {
@@ -292,7 +344,7 @@ export default function TravelFormEditor({ formData, setFormData, locations = []
     // Otherwise compute from itinerary
     const groups = {};
     itinerary.forEach(day => {
-      (day.locations || []).forEach(dayLoc => {
+      deriveDayLocations(day, locations).forEach(dayLoc => {
         let regionName = 'Otros';
         let cityName = dayLoc.name;
         
@@ -302,12 +354,15 @@ export default function TravelFormEditor({ formData, setFormData, locations = []
             if (loc.type === 'region') {
               regionName = loc.name;
               cityName = null;
-            } else if (loc.parentRegionId) {
-              const parent = locations.find(l => l.id === loc.parentRegionId);
-              if (parent) regionName = parent.name;
-              else if (loc.country) regionName = loc.country;
-            } else if (loc.country) {
-              regionName = loc.country;
+            } else {
+              cityName = loc.name || cityName;
+              if (loc.parentRegionId) {
+                const parent = locations.find(l => l.id === loc.parentRegionId);
+                if (parent) regionName = parent.name;
+                else if (loc.country) regionName = loc.country;
+              } else if (loc.country) {
+                regionName = loc.country;
+              }
             }
           }
         }
@@ -774,10 +829,13 @@ export default function TravelFormEditor({ formData, setFormData, locations = []
                     </span>
                     <span className="chip chip-primary text-xs font-bold font-mono">Día {day.dayNumber}</span>
                     <span className="text-sm font-semibold truncate max-w-md">
-                      {day.dayTitle ? `${day.dayTitle} ` : ''}
-                      {day.locations && day.locations.length > 0
-                        ? `(${day.locations.map(l => l.name).join(', ')})`
-                        : (day.customLocationName || (locations.find(l => l.id === day.locationId)?.name ? `(${locations.find(l => l.id === day.locationId).name})` : 'Sin ubicación seleccionada'))}
+                      {(() => {
+                        const dayLocNames = deriveDayLocations(day, locations).map(l => l.name).filter(Boolean);
+                        if (day.dayTitle && dayLocNames.length > 0) return `${day.dayTitle} (${dayLocNames.join(', ')})`;
+                        if (day.dayTitle) return day.dayTitle;
+                        if (dayLocNames.length > 0) return `(${dayLocNames.join(', ')})`;
+                        return 'Sin ubicación seleccionada';
+                      })()}
                     </span>
                   </div>
                 </div>
@@ -806,26 +864,6 @@ export default function TravelFormEditor({ formData, setFormData, locations = []
                             className="form-input w-full"
                           />
                         </div>
-
-                        {/* Accommodation Type (Positioned below Location) */}
-                        <div className="flex flex-col gap-2">
-                          <label className="font-label-md" style={{ color: 'var(--on-surface-variant)' }}>Tipo de Alojamiento y Régimen</label>
-                          <input
-                            type="text"
-                            list={`accommodation-options-${idx}`}
-                            value={editingLang === 'en' ? (day.accommodationType_en || '') : (day.accommodationType || '')}
-                            onChange={(e) => handleItineraryChange(idx, editingLang === 'en' ? 'accommodationType_en' : 'accommodationType', e.target.value)}
-                            placeholder="Selecciona o escribe el tipo de alojamiento/régimen..."
-                            className="form-input w-full"
-                          />
-                          <datalist id={`accommodation-options-${idx}`}>
-                            <option value="Desayuno" />
-                            <option value="Alojamiento" />
-                            <option value="Alojamiento y cena" />
-                            <option value="Alojamiento y pensión completa" />
-                            <option value="Alojamiento y pensión completa a bordo" />
-                          </datalist>
-                        </div>
                       </div>
 
                       {/* Right Column: Image URL / Photo (Positioned beside Location) */}
@@ -849,66 +887,47 @@ export default function TravelFormEditor({ formData, setFormData, locations = []
                             <div key={actIdx} className="flex flex-col sm:flex-row gap-3 items-start bg-[var(--surface-container-highest)] p-3 rounded-lg border border-[var(--outline-variant)] relative animate-fade-in max-w-full">
                               {/* Momento y Ubicación */}
                               <div className="w-full sm:w-1/4 flex flex-col gap-2">
-                                <div>
-                                  <input
-                                    type="text"
-                                    list={`activity-moment-options-${idx}-${actIdx}`}
-                                    value={
-                                      activity.type === 'morning' ? 'Por la mañana' :
-                                      activity.type === 'lunch' ? 'Almuerzo' :
-                                      activity.type === 'afternoon' ? 'Por la tarde' :
-                                      activity.type === 'night' ? 'Por la noche' :
-                                      activity.type === 'arrival' ? 'Llegada' :
-                                      activity.type === 'departure' ? 'Salida' :
-                                      activity.type === 'breakfast' ? 'Desayuno' :
-                                      activity.type === 'optional' ? 'Opcional' :
-                                      activity.type === 'transfer' ? 'Traslado' :
-                                      (activity.type || '')
-                                    }
-                                    onChange={(e) => {
-                                      const rawVal = e.target.value;
-                                      let mappedVal = rawVal;
-                                      if (rawVal === 'Por la mañana') mappedVal = 'morning';
-                                      else if (rawVal === 'Almuerzo') mappedVal = 'lunch';
-                                      else if (rawVal === 'Por la tarde') mappedVal = 'afternoon';
-                                      else if (rawVal === 'Por la noche') mappedVal = 'night';
-                                      else if (rawVal === 'Llegada') mappedVal = 'arrival';
-                                      else if (rawVal === 'Salida') mappedVal = 'departure';
-                                      else if (rawVal === 'Desayuno') mappedVal = 'breakfast';
-                                      else if (rawVal === 'Opcional') mappedVal = 'optional';
-                                      else if (rawVal === 'Traslado') mappedVal = 'transfer';
-                                      handleDayActivityChange(idx, actIdx, 'type', mappedVal);
-                                    }}
-                                    placeholder="Ej: Por la mañana..."
-                                    className="form-input text-xs w-full"
-                                    disabled={editingLang === 'en'}
-                                  />
-                                  <datalist id={`activity-moment-options-${idx}-${actIdx}`}>
-                                    <option value="Desayuno" />
-                                    <option value="Por la mañana" />
-                                    <option value="Almuerzo" />
-                                    <option value="Por la tarde" />
-                                    <option value="Por la noche" />
-                                    <option value="Llegada" />
-                                    <option value="Salida" />
-                                    <option value="Opcional" />
-                                    <option value="Traslado" />
-                                  </datalist>
-                                </div>
+                                <ActivityCategorySelect
+                                  value={activity.type || ''}
+                                  onChange={(val) => handleDayActivityChange(idx, actIdx, 'type', val)}
+                                  disabled={editingLang === 'en'}
+                                />
                                 <div className="relative w-full">
                                   <input
                                     type="text"
                                     list={`activity-location-options-${idx}-${actIdx}`}
-                                    value={activity.locationName || ''}
+                                    value={
+                                      (activity.locationId && locations.find(l => l.id === activity.locationId)
+                                        ? formatOptionLabel(locations.find(l => l.id === activity.locationId))
+                                        : activity.locationName) || ''
+                                    }
                                     onChange={(e) => {
                                       const val = e.target.value;
-                                      handleDayActivityChange(idx, actIdx, 'locationName', val);
                                       const cleanVal = val.trim();
-                                      if (!cleanVal) return;
-                                      const matched = locations.find(l => formatOptionLabel(l) === cleanVal || l.name === cleanVal);
-                                      if (matched) {
-                                        addLocationPill(idx, cleanVal);
-                                      }
+                                      const matched = cleanVal ? locations.find(l => formatOptionLabel(l) === cleanVal || l.name === cleanVal) : null;
+                                      setFormData(prev => {
+                                        const nextIt = [...(prev.itinerary || [])];
+                                        const dayRecord = nextIt[idx] || {};
+                                        const dayActs = [...(dayRecord.activities || [])];
+                                        dayActs[actIdx] = {
+                                          ...dayActs[actIdx],
+                                          locationName: val,
+                                          locationId: matched ? matched.id : ''
+                                        };
+                                        const nextLocs = deriveDayLocations({ ...dayRecord, activities: dayActs }, locations);
+                                        const updatedDay = {
+                                          ...dayRecord,
+                                          activities: dayActs,
+                                          locations: nextLocs,
+                                          locationId: nextLocs[0]?.id || '',
+                                          customLocationName: nextLocs[0]?.id === 'custom' ? nextLocs[0]?.name : ''
+                                        };
+                                        if (matched && matched.imageUrl && !dayRecord.imageUrl) {
+                                          updatedDay.imageUrl = matched.imageUrl;
+                                        }
+                                        nextIt[idx] = updatedDay;
+                                        return { ...prev, itinerary: nextIt };
+                                      });
                                     }}
                                     placeholder="Ubicación (opcional)"
                                     className="form-input text-xs w-full"
