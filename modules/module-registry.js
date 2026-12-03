@@ -235,5 +235,22 @@ window.Glosaurio.CMS_MODULES = {
       },
       { id: 'isDraft', label: 'Borrador', type: 'boolean', default: true }
     ]
+  },
+
+  // ── 💬 MÓDULO TESTIMONIOS ───────────────────────────────────
+  testimonial: {
+    id: 'testimonial',
+    label: 'Testimonios',
+    icon: 'format_quote',
+    description: 'Gestiona historias de viajeros y elige en qué páginas mostrarlas (Home, Viajes o Destinos).',
+    collection: 'cms_testimonials',
+    titleField: 'title',
+    schema: [
+      { id: 'title', label: 'Nombre del Viajero o Grupo', type: 'text', required: true },
+      { id: 'locationLabel', label: 'Lugar / Ruta Visitada', type: 'text', required: true },
+      { id: 'testimonialText', label: 'Testimonio', type: 'textarea', required: true, rows: 3 },
+      { id: 'showOnHome', label: 'Mostrar en Página Principal', type: 'boolean', default: true },
+      { id: 'isDraft', label: 'Borrador', type: 'boolean', default: false }
+    ]
   }
 };

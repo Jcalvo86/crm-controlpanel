@@ -114,6 +114,22 @@ export const createEmptyFormData = (workAreas = [], contentTypes = []) => ({
   tripDateLabel: '',
   passengerComments: [],
 
+  // Testimonial fields
+  title_en: '',
+  locationLabel: '',
+  locationLabel_en: '',
+  testimonialText: '',
+  testimonialText_en: '',
+  photos: [
+    { url: '', alt: '' },
+    { url: '', alt: '' },
+    { url: '', alt: '' }
+  ],
+  showOnHome: true,
+  travelIds: [],
+  locationIds: [],
+  sortOrder: 0,
+
   // Legacy / unused fields kept for backward compat
   tokenName: '',
   tokenType: 'color',

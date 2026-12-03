@@ -189,6 +189,26 @@ export default function ItemsTable({
                   isDraft: true
                 });
                 setCreatingTypeSelected(true);
+              } else if (activeModule === 'testimonial') {
+                setFormData({
+                  title: '',
+                  title_en: '',
+                  locationLabel: '',
+                  locationLabel_en: '',
+                  testimonialText: '',
+                  testimonialText_en: '',
+                  photos: [
+                    { url: '', alt: '' },
+                    { url: '', alt: '' },
+                    { url: '', alt: '' }
+                  ],
+                  showOnHome: true,
+                  travelIds: [],
+                  locationIds: [],
+                  sortOrder: 0,
+                  isDraft: false
+                });
+                setCreatingTypeSelected(true);
               } else if (activeModule === 'blog') {
                 setFormData({
                   title: '',
@@ -462,6 +482,10 @@ export default function ItemsTable({
                             {item.typographies && item.typographies.length > 0 && <span className="chip chip-neutral">{item.typographies.length} Fuentes</span>}
                             {item.logos && item.logos.length > 0 && <span className="chip chip-neutral">{item.logos.length} Logos</span>}
                           </div>
+                        ) : activeModule === 'testimonial' ? (
+                          <div className="flex flex-wrap gap-1 text-xs">
+                            <span className="chip chip-neutral font-medium">{item.locationLabel || 'Sin ubicación'}</span>
+                          </div>
                         ) : activeModule === 'location' ? (
                           <div className="flex flex-wrap gap-1 text-xs">
                             <span className="chip chip-neutral font-mono font-bold">
@@ -533,6 +557,15 @@ export default function ItemsTable({
                               <span className="chip chip-neutral font-medium">
                                 📝 Crónica vinculada
                               </span>
+                            )}
+                          </div>
+                        ) : activeModule === 'testimonial' ? (
+                          <div className="flex flex-wrap gap-1 text-xs">
+                            {item.showOnHome && <span className="chip chip-primary font-bold">🏠 Home</span>}
+                            {(item.travelIds?.length || 0) > 0 && <span className="chip chip-neutral">✈️ {item.travelIds.length} viaje(s)</span>}
+                            {(item.locationIds?.length || 0) > 0 && <span className="chip chip-neutral">📍 {item.locationIds.length} destino(s)</span>}
+                            {!item.showOnHome && !(item.travelIds?.length) && !(item.locationIds?.length) && (
+                              <span className="chip chip-neutral opacity-70">Sin asignar</span>
                             )}
                           </div>
                         ) : activeModule === 'location' ? (

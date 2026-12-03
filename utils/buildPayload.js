@@ -245,3 +245,30 @@ export const buildBlogPayload = (formData, isDraft) => ({
   created_at: new Date().toISOString()
 });
 
+/**
+ * Builds the payload object for the 'testimonial' module.
+ * @param {Object} formData
+ * @param {boolean} isDraft
+ * @returns {Object}
+ */
+export const buildTestimonialPayload = (formData, isDraft) => ({
+  title: (formData.title || '').trim(),
+  title_en: (formData.title_en || '').trim(),
+  location: (formData.locationLabel || '').trim(),
+  location_en: (formData.locationLabel_en || '').trim(),
+  text: (formData.testimonialText || '').trim(),
+  text_en: (formData.testimonialText_en || '').trim(),
+  photos: Array.isArray(formData.photos)
+    ? formData.photos
+        .filter(p => p && (p.url || '').trim())
+        .slice(0, 3)
+        .map(p => ({ url: p.url.trim(), alt: (p.alt || '').trim() }))
+    : [],
+  show_on_home: Boolean(formData.showOnHome),
+  travel_ids: Array.isArray(formData.travelIds) ? formData.travelIds.filter(Boolean) : [],
+  location_ids: Array.isArray(formData.locationIds) ? formData.locationIds.filter(Boolean) : [],
+  sort_order: Number(formData.sortOrder) || 0,
+  is_draft: Boolean(isDraft),
+  updated_at: new Date().toISOString()
+});
+

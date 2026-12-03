@@ -61,6 +61,22 @@ export default function DashboardView({
       color: '#ec4899',
       bg: 'rgba(236, 72, 153, 0.15)',
       label: 'Producto'
+    },
+    blog: {
+      title: 'Bitácora / Blog',
+      description: 'Crónicas de viaje, guías editoriales y comentarios de pasajeros.',
+      icon: 'article',
+      color: '#0ea5e9',
+      bg: 'rgba(14, 165, 233, 0.15)',
+      label: 'Artículo'
+    },
+    testimonial: {
+      title: 'Testimonios',
+      description: 'Experiencias reales de viajeros y en qué páginas mostrarlas.',
+      icon: 'format_quote',
+      color: '#14b8a6',
+      bg: 'rgba(20, 184, 166, 0.15)',
+      label: 'Testimonio'
     }
   };
 

@@ -3,13 +3,14 @@ import { parseCategory } from './utils/parseCategory.js';
 import { SupabaseRESTService } from './adapters/SupabaseRESTService.js';
 import HoldToConfirmButton from './components/HoldToConfirmButton.jsx';
 import { createEmptyFormData, derivePanelsFromItem, normalizeTaxonomies } from './utils/formDefaults.js';
-import { buildTravelPayload, buildDesignTokensPayload, buildTermsPayload, buildLocationPayload, buildDeparturePayload, buildBlogPayload } from './utils/buildPayload.js';
+import { buildTravelPayload, buildDesignTokensPayload, buildTermsPayload, buildLocationPayload, buildDeparturePayload, buildBlogPayload, buildTestimonialPayload } from './utils/buildPayload.js';
 import TravelFormEditor from './editors/TravelFormEditor.jsx';
 import DesignTokensFormEditor from './editors/DesignTokensFormEditor.jsx';
 import TermsFormEditor from './editors/TermsFormEditor.jsx';
 import LocationFormEditor from './editors/LocationFormEditor.jsx';
 import DepartureFormEditor from './editors/DepartureFormEditor.jsx';
 import BlogFormEditor from './editors/BlogFormEditor.jsx';
+import TestimonialFormEditor from './editors/TestimonialFormEditor.jsx';
 import AppHeader from './components/AppHeader.jsx';
 import LoginView from './components/LoginView.jsx';
 import ItemsTable from './components/ItemsTable.jsx';
@@ -367,6 +368,9 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
     }
   };
 
+  const getCollectionName = (mod) =>
+    mod === 'blog' ? 'cms_posts' : mod === 'testimonial' ? 'cms_testimonials' : mod;
+
   const fetchDashboardStats = async () => {
     setLoadingStats(true);
     try {
@@ -380,7 +384,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
             const cached = localStorage.getItem(`glosaurio_${mod}`);
             count = cached ? JSON.parse(cached).length : 0;
           } else {
-            const items = await service.getItems(mod);
+            const items = await service.getItems(getCollectionName(mod));
             count = items.length;
           }
           stats[mod] = count;
@@ -421,10 +425,27 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
 
     setLoadingData(true);
     try {
-      const collectionName = activeModule === 'blog' ? 'cms_posts' : activeModule;
+      const collectionName = getCollectionName(activeModule);
       const rawItems = await service.getItems(collectionName);
       // Map keys snake_case to camelCase
       const mapped = rawItems.map(item => {
+        if (activeModule === 'testimonial') {
+          return {
+            id: item.id,
+            title: item.title || '',
+            title_en: item.title_en || '',
+            locationLabel: item.location || '',
+            locationLabel_en: item.location_en || '',
+            testimonialText: item.text || '',
+            testimonialText_en: item.text_en || '',
+            photos: Array.isArray(item.photos) ? item.photos : [],
+            showOnHome: Boolean(item.show_on_home ?? item.showOnHome ?? false),
+            travelIds: Array.isArray(item.travel_ids) ? item.travel_ids : (Array.isArray(item.travelIds) ? item.travelIds : []),
+            locationIds: Array.isArray(item.location_ids) ? item.location_ids : (Array.isArray(item.locationIds) ? item.locationIds : []),
+            sortOrder: item.sort_order ?? item.sortOrder ?? 0,
+            isDraft: item.is_draft ?? item.isDraft ?? false
+          };
+        }
         if (activeModule === 'design_tokens') {
           return {
             id: item.id,
@@ -613,6 +634,8 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
       formattedData = buildLocationPayload(formData, finalDraftStatus);
     } else if (activeModule === 'blog') {
       formattedData = buildBlogPayload(formData, finalDraftStatus);
+    } else if (activeModule === 'testimonial') {
+      formattedData = buildTestimonialPayload(formData, finalDraftStatus);
     } else {
       formattedData = buildTermsPayload(formData, config.taxonomies, finalDraftStatus);
     }
@@ -632,7 +655,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
         localStorage.setItem(`glosaurio_${activeModule}`, JSON.stringify(localItems));
         setItems(localItems);
       } else {
-        const collectionName = activeModule === 'blog' ? 'cms_posts' : activeModule;
+        const collectionName = getCollectionName(activeModule);
         if (isEditing) {
           await service.updateItem(collectionName, selectedId, formattedData);
         } else {
@@ -797,6 +820,26 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
         promptVars: ''
       });
       setCreatingTypeSelected(true);
+    } else if (activeModule === 'testimonial') {
+      const paddedPhotos = [0, 1, 2].map(i => ({
+        url: item.photos?.[i]?.url || '',
+        alt: item.photos?.[i]?.alt || ''
+      }));
+      setFormData({
+        title: item.title || '',
+        title_en: item.title_en || '',
+        locationLabel: item.locationLabel || '',
+        locationLabel_en: item.locationLabel_en || '',
+        testimonialText: item.testimonialText || '',
+        testimonialText_en: item.testimonialText_en || '',
+        photos: paddedPhotos,
+        showOnHome: Boolean(item.showOnHome),
+        travelIds: Array.isArray(item.travelIds) ? item.travelIds : [],
+        locationIds: Array.isArray(item.locationIds) ? item.locationIds : [],
+        sortOrder: item.sortOrder ?? 0,
+        isDraft: item.isDraft || false
+      });
+      setCreatingTypeSelected(true);
     } else if (activeModule === 'blog') {
       setFormData({
         title: item.title || '',
@@ -889,7 +932,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
         localStorage.setItem(`glosaurio_${activeModule}`, JSON.stringify(filtered));
         setItems(filtered);
       } else {
-        await service.deleteItem(activeModule, id);
+        await service.deleteItem(getCollectionName(activeModule), id);
         await fetchCMSData();
       }
     } catch (err) {
@@ -934,7 +977,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
         localStorage.setItem(`glosaurio_${activeModule}`, JSON.stringify(localItems));
         setItems(localItems);
       } else {
-        const collectionName = activeModule === 'blog' ? 'cms_posts' : activeModule;
+        const collectionName = getCollectionName(activeModule);
         await service.updateItem(collectionName, item.id, updatePayload);
         await fetchCMSData();
       }
@@ -1539,8 +1582,8 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
             </button>
 
             {config.activeModules && config.activeModules.map(modKey => {
-              const label = modKey === 'design_tokens' ? 'UI Kit / Marca' : (modKey === 'terms' ? 'Conceptos' : modKey === 'travel' ? 'Viajes' : modKey === 'location' ? 'Destinos' : modKey === 'departure' ? 'Salidas' : modKey === 'products' ? 'Productos' : modKey === 'blog' ? 'Bitácora / Blog' : modKey);
-              const icon = modKey === 'design_tokens' ? 'palette' : (modKey === 'terms' ? 'menu_book' : modKey === 'travel' ? 'flight_takeoff' : modKey === 'location' ? 'map' : modKey === 'departure' ? 'calendar_month' : modKey === 'products' ? 'shopping_bag' : modKey === 'blog' ? 'article' : 'extension');
+              const label = modKey === 'design_tokens' ? 'UI Kit / Marca' : (modKey === 'terms' ? 'Conceptos' : modKey === 'travel' ? 'Viajes' : modKey === 'location' ? 'Destinos' : modKey === 'departure' ? 'Salidas' : modKey === 'products' ? 'Productos' : modKey === 'blog' ? 'Bitácora / Blog' : modKey === 'testimonial' ? 'Testimonios' : modKey);
+              const icon = modKey === 'design_tokens' ? 'palette' : (modKey === 'terms' ? 'menu_book' : modKey === 'travel' ? 'flight_takeoff' : modKey === 'location' ? 'map' : modKey === 'departure' ? 'calendar_month' : modKey === 'products' ? 'shopping_bag' : modKey === 'blog' ? 'article' : modKey === 'testimonial' ? 'format_quote' : 'extension');
               const isActive = activeModule === modKey;
 
               return (
@@ -1635,10 +1678,10 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
               <h2 className="text-xl md:text-2xl font-bold text-[var(--on-surface)] whitespace-nowrap">
                 {showForm
                   ? (isEditing 
-                      ? (activeModule === 'travel' ? 'Editar Viaje' : activeModule === 'location' ? 'Editar Destino' : activeModule === 'departure' ? 'Editar Salida' : activeModule === 'blog' ? 'Editar Artículo' : activeModule === 'terms' ? 'Editar Término / Condición' : activeModule === 'design_tokens' ? 'Editar UI Kit' : 'Editar Concepto')
-                      : (!creatingTypeSelected ? 'Añadir Nuevo Registro' : (activeModule === 'travel' ? 'Nuevo Viaje' : activeModule === 'location' ? 'Nuevo Destino' : activeModule === 'departure' ? 'Nueva Salida' : activeModule === 'blog' ? 'Nuevo Artículo' : activeModule === 'terms' ? 'Nuevo Término / Condición' : activeModule === 'design_tokens' ? 'Nuevo UI Kit' : 'Nuevo Concepto'))
+                      ? (activeModule === 'travel' ? 'Editar Viaje' : activeModule === 'location' ? 'Editar Destino' : activeModule === 'departure' ? 'Editar Salida' : activeModule === 'blog' ? 'Editar Artículo' : activeModule === 'testimonial' ? 'Editar Testimonio' : activeModule === 'terms' ? 'Editar Término / Condición' : activeModule === 'design_tokens' ? 'Editar UI Kit' : 'Editar Concepto')
+                      : (!creatingTypeSelected ? 'Añadir Nuevo Registro' : (activeModule === 'travel' ? 'Nuevo Viaje' : activeModule === 'location' ? 'Nuevo Destino' : activeModule === 'departure' ? 'Nueva Salida' : activeModule === 'blog' ? 'Nuevo Artículo' : activeModule === 'testimonial' ? 'Nuevo Testimonio' : activeModule === 'terms' ? 'Nuevo Término / Condición' : activeModule === 'design_tokens' ? 'Nuevo UI Kit' : 'Nuevo Concepto'))
                     )
-                  : (activeModule === 'dashboard' ? 'Panel de Control' : activeModule === 'travel' ? 'Gestión de Viajes' : activeModule === 'design_tokens' ? 'Gestión de UI Kit / Marca' : activeModule === 'terms' ? 'Gestión de Conceptos / Glosario' : activeModule === 'products' ? 'Gestión de Productos' : activeModule === 'location' ? 'Gestión de Destinos' : activeModule === 'departure' ? 'Salidas Programadas' : activeModule === 'blog' ? 'Bitácora / Blog' : 'Gestión de Contenidos')}
+                  : (activeModule === 'dashboard' ? 'Panel de Control' : activeModule === 'travel' ? 'Gestión de Viajes' : activeModule === 'design_tokens' ? 'Gestión de UI Kit / Marca' : activeModule === 'terms' ? 'Gestión de Conceptos / Glosario' : activeModule === 'products' ? 'Gestión de Productos' : activeModule === 'location' ? 'Gestión de Destinos' : activeModule === 'departure' ? 'Salidas Programadas' : activeModule === 'blog' ? 'Bitácora / Blog' : activeModule === 'testimonial' ? 'Gestión de Testimonios' : 'Gestión de Contenidos')}
               </h2>
             </div>
 
@@ -1988,6 +2031,13 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
                       formData={formData}
                       setFormData={setFormData}
                       travels={travels}
+                    />
+                  ) : activeModule === 'testimonial' ? (
+                    <TestimonialFormEditor
+                      formData={formData}
+                      setFormData={setFormData}
+                      travels={travels}
+                      locations={locations}
                     />
                   ) : activeModule === 'location' ? (
                     <LocationFormEditor
