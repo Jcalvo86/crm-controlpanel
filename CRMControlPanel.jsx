@@ -246,6 +246,27 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
     setFormData({ ...formData, videos: nextVideos });
   };
 
+  const requiresAuth = config.provider === 'supabase' || config.provider === 'firebase';
+
+  const getSessionStorageKey = () => {
+    if (config.provider === 'supabase' && config.supabase?.url) {
+      return `crm_session_${config.supabase.url}`;
+    }
+    if (config.provider === 'firebase' && config.firebase?.projectId) {
+      return `crm_session_firebase_${config.firebase.projectId}`;
+    }
+    return null;
+  };
+
+  const clearAuthSession = () => {
+    const key = getSessionStorageKey();
+    if (key) localStorage.removeItem(key);
+    if (config.provider === 'firebase') {
+      window.DataSource?.clearSession?.();
+    }
+    setSession(null);
+  };
+
   // Initialize service
   const service = config.provider === 'supabase'
     ? new SupabaseRESTService(config.supabase, session?.token)
@@ -253,20 +274,49 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
 
   // 1. Check local session storage on load
   useEffect(() => {
-    if (config.provider === 'supabase') {
-      const cached = localStorage.getItem(`crm_session_${config.supabase?.url}`);
-      if (cached) {
-        try {
-          setSession(JSON.parse(cached));
-        } catch (e) {
-          localStorage.removeItem(`crm_session_${config.supabase?.url}`);
+    if (requiresAuth) {
+      const key = getSessionStorageKey();
+      if (key) {
+        const cached = localStorage.getItem(key);
+        if (cached) {
+          try {
+            const parsed = JSON.parse(cached);
+            if (config.provider === 'firebase') {
+              window.DataSource?.setSession?.(parsed);
+            }
+            setSession(parsed);
+          } catch (e) {
+            localStorage.removeItem(key);
+          }
         }
       }
     } else {
       // LocalStorage provider doesn't require session auth
       setSession({ local: true });
     }
-  }, [config.provider, config.supabase?.url]);
+  }, [config.provider, config.supabase?.url, config.firebase?.projectId]);
+
+  // Keep FirebaseAdapter synchronized with active session & persist refreshed tokens
+  useEffect(() => {
+    if (config.provider !== 'firebase' || !window.DataSource) return;
+    if (session && session.token) {
+      window.DataSource.setSession?.(session);
+    } else {
+      window.DataSource.clearSession?.();
+    }
+    window.DataSource.onTokenRefreshed = (updatedSession) => {
+      const key = getSessionStorageKey();
+      if (key) {
+        localStorage.setItem(key, JSON.stringify(updatedSession));
+      }
+      setSession(updatedSession);
+    };
+    return () => {
+      if (window.DataSource) {
+        window.DataSource.onTokenRefreshed = null;
+      }
+    };
+  }, [config.provider, config.firebase?.projectId, session]);
 
   // 2. Fetch data once session is active
   const [locations, setLocations] = useState([]);
@@ -442,6 +492,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
             showOnHome: Boolean(item.show_on_home ?? item.showOnHome ?? false),
             travelIds: Array.isArray(item.travel_ids) ? item.travel_ids : (Array.isArray(item.travelIds) ? item.travelIds : []),
             locationIds: Array.isArray(item.location_ids) ? item.location_ids : (Array.isArray(item.locationIds) ? item.locationIds : []),
+            blogPostIds: Array.isArray(item.blog_post_ids) ? item.blog_post_ids : (Array.isArray(item.blogPostIds) ? item.blogPostIds : []),
             sortOrder: item.sort_order ?? item.sortOrder ?? 0,
             isDraft: item.is_draft ?? item.isDraft ?? false
           };
@@ -583,10 +634,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
     } catch (e) {
       console.error('Error fetching CRM data:', e);
       if (e.message === 'Unauthorized') {
-        if (config.provider === 'supabase') {
-          localStorage.removeItem(`crm_session_${config.supabase?.url}`);
-        }
-        setSession(null);
+        clearAuthSession();
         alert('Tu sesión ha expirado o las credenciales son inválidas. Por favor, inicia sesión de nuevo.');
       }
     } finally {
@@ -600,9 +648,20 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
     setAuthError('');
     setLoadingAuth(true);
     try {
-      const authService = new SupabaseRESTService(config.supabase);
-      const resSession = await authService.signIn(email, password);
-      localStorage.setItem(`crm_session_${config.supabase.url}`, JSON.stringify(resSession));
+      let resSession = null;
+      if (config.provider === 'supabase') {
+        const authService = new SupabaseRESTService(config.supabase);
+        resSession = await authService.signIn(email, password);
+      } else if (config.provider === 'firebase') {
+        const authService = window.DataSource?.signIn
+          ? window.DataSource
+          : new window.Glosaurio.FirebaseAdapter(config.firebase);
+        resSession = await authService.signIn(email, password);
+      }
+      const key = getSessionStorageKey();
+      if (key && resSession) {
+        localStorage.setItem(key, JSON.stringify(resSession));
+      }
       setSession(resSession);
     } catch (err) {
       setAuthError(err.message);
@@ -612,10 +671,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
   };
 
   const handleLogout = () => {
-    if (config.provider === 'supabase') {
-      localStorage.removeItem(`crm_session_${config.supabase.url}`);
-    }
-    setSession(null);
+    clearAuthSession();
   };
 
   // CRUD actions
@@ -681,10 +737,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
       setFormData(createEmptyFormData(workAreas, contentTypes));
     } catch (err) {
       if (err.message === 'Unauthorized') {
-        if (config.provider === 'supabase') {
-          localStorage.removeItem(`crm_session_${config.supabase?.url}`);
-        }
-        setSession(null);
+        clearAuthSession();
         alert('Tu sesión ha expirado o las credenciales son inválidas. Por favor, inicia sesión de nuevo.');
       } else {
         alert(`Error al guardar: ${err.message}`);
@@ -836,6 +889,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
         showOnHome: Boolean(item.showOnHome),
         travelIds: Array.isArray(item.travelIds) ? item.travelIds : [],
         locationIds: Array.isArray(item.locationIds) ? item.locationIds : [],
+        blogPostIds: Array.isArray(item.blogPostIds) ? item.blogPostIds : [],
         sortOrder: item.sortOrder ?? 0,
         isDraft: item.isDraft || false
       });
@@ -937,10 +991,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
       }
     } catch (err) {
       if (err.message === 'Unauthorized') {
-        if (config.provider === 'supabase') {
-          localStorage.removeItem(`crm_session_${config.supabase?.url}`);
-        }
-        setSession(null);
+        clearAuthSession();
         alert('Tu sesión ha expirado o las credenciales son inválidas. Por favor, inicia sesión de nuevo.');
       } else {
         alert(`Error al eliminar: ${err.message}`);
@@ -983,10 +1034,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
       }
     } catch (err) {
       if (err.message === 'Unauthorized') {
-        if (config.provider === 'supabase') {
-          localStorage.removeItem(`crm_session_${config.supabase?.url}`);
-        }
-        setSession(null);
+        clearAuthSession();
         alert('Tu sesión ha expirado o las credenciales son inválidas. Por favor, inicia sesión de nuevo.');
       } else {
         alert(`Error al cambiar estado: ${err.message}`);
@@ -1465,7 +1513,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
 
 
   // Render Login View if not authenticated
-  if (!session && config.provider === 'supabase') {
+  if (!session && requiresAuth) {
     return (
       <LoginView
         email={email}
@@ -2038,6 +2086,7 @@ export default function CRMControlPanel({ config, session: propSession, setSessi
                       setFormData={setFormData}
                       travels={travels}
                       locations={locations}
+                      blogPosts={blogPosts}
                     />
                   ) : activeModule === 'location' ? (
                     <LocationFormEditor

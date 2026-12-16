@@ -267,6 +267,7 @@ export const buildTestimonialPayload = (formData, isDraft) => ({
   show_on_home: Boolean(formData.showOnHome),
   travel_ids: Array.isArray(formData.travelIds) ? formData.travelIds.filter(Boolean) : [],
   location_ids: Array.isArray(formData.locationIds) ? formData.locationIds.filter(Boolean) : [],
+  blog_post_ids: Array.isArray(formData.blogPostIds) ? formData.blogPostIds.filter(Boolean) : [],
   sort_order: Number(formData.sortOrder) || 0,
   is_draft: Boolean(isDraft),
   updated_at: new Date().toISOString()

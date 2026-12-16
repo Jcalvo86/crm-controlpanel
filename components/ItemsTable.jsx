@@ -205,6 +205,7 @@ export default function ItemsTable({
                   showOnHome: true,
                   travelIds: [],
                   locationIds: [],
+                  blogPostIds: [],
                   sortOrder: 0,
                   isDraft: false
                 });
@@ -564,7 +565,8 @@ export default function ItemsTable({
                             {item.showOnHome && <span className="chip chip-primary font-bold">🏠 Home</span>}
                             {(item.travelIds?.length || 0) > 0 && <span className="chip chip-neutral">✈️ {item.travelIds.length} viaje(s)</span>}
                             {(item.locationIds?.length || 0) > 0 && <span className="chip chip-neutral">📍 {item.locationIds.length} destino(s)</span>}
-                            {!item.showOnHome && !(item.travelIds?.length) && !(item.locationIds?.length) && (
+                            {(item.blogPostIds?.length || 0) > 0 && <span className="chip chip-neutral">📖 {item.blogPostIds.length} bitácora(s)</span>}
+                            {!item.showOnHome && !(item.travelIds?.length) && !(item.locationIds?.length) && !(item.blogPostIds?.length) && (
                               <span className="chip chip-neutral opacity-70">Sin asignar</span>
                             )}
                           </div>

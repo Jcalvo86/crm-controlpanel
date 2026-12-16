@@ -1,7 +1,7 @@
 import React from 'react';
 import ImageUploader from '../components/ImageUploader.jsx';
 
-export default function TestimonialFormEditor({ formData, setFormData, travels = [], locations = [] }) {
+export default function TestimonialFormEditor({ formData, setFormData, travels = [], locations = [], blogPosts = [] }) {
   const photos = Array.isArray(formData.photos) && formData.photos.length === 3
     ? formData.photos
     : [0, 1, 2].map(i => (formData.photos && formData.photos[i]) || { url: '', alt: '' });
@@ -75,7 +75,7 @@ export default function TestimonialFormEditor({ formData, setFormData, travels =
         <div className="border-b border-[var(--outline-variant)] pb-3">
           <h3 className="font-headline-sm text-[var(--on-surface)]">Dónde mostrar este testimonio</h3>
           <p className="text-xs text-[var(--on-surface-variant)] mt-1">
-            Las páginas de Viaje y Destino mostrarán automáticamente la sección de testimonios solo si tienen al menos uno asignado.
+            Las páginas de Viaje, Destino y Bitácora mostrarán automáticamente las recomendaciones asignadas (en Bitácora se muestra en formato de comentario con texto y la primera imagen).
           </p>
         </div>
 
@@ -116,6 +116,22 @@ export default function TestimonialFormEditor({ formData, setFormData, travels =
               );
             })}
             {regionLocations.length === 0 && <span className="text-xs text-[var(--on-surface-variant)]">No hay regiones cargadas.</span>}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <span className="form-label block">Bitácoras donde aparece ({(formData.blogPostIds || []).length} seleccionadas)</span>
+          <div className="flex flex-wrap gap-2">
+            {blogPosts.map(b => {
+              const selected = (formData.blogPostIds || []).includes(b.id);
+              return (
+                <button key={b.id} type="button" onClick={() => toggleSelection('blogPostIds', b.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${selected ? 'bg-[var(--primary)] text-white border-[var(--primary)]' : 'bg-[var(--surface)] text-[var(--on-surface)] border-[var(--outline-variant)] hover:border-[var(--primary)]'}`}>
+                  {selected ? '✓ ' : ''}{b.title || b.slug || b.id}
+                </button>
+              );
+            })}
+            {blogPosts.length === 0 && <span className="text-xs text-[var(--on-surface-variant)]">No hay bitácoras disponibles.</span>}
           </div>
         </div>
       </div>

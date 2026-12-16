@@ -128,6 +128,7 @@ export const createEmptyFormData = (workAreas = [], contentTypes = []) => ({
   showOnHome: true,
   travelIds: [],
   locationIds: [],
+  blogPostIds: [],
   sortOrder: 0,
 
   // Legacy / unused fields kept for backward compat
